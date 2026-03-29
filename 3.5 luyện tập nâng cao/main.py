@@ -20,7 +20,7 @@ def parse_exercises(text):
 
 
 # =========================
-# 2. GỌI API DEEPSEEK
+# 2. GỌI API DEEPSEEK (FIX LỖI)
 # =========================
 def generate_code_with_ai(ex):
     prompt = f"""
@@ -43,22 +43,32 @@ def generate_code_with_ai(ex):
     }
 
     data = {
-        "model": "deepseek-coder",
+        "model": "deepseek-chat",  # ✅ model ổn định
         "messages": [
             {"role": "user", "content": prompt}
         ],
         "temperature": 0.2
     }
 
-    try:
-        response = requests.post(url, headers=headers, json=data)
-        result = response.json()
+    # 🔥 retry 3 lần
+    for i in range(3):
+        try:
+            response = requests.post(url, headers=headers, json=data)
+            result = response.json()
 
-        return result["choices"][0]["message"]["content"]
+            # DEBUG nếu lỗi
+            if "choices" not in result:
+                print("❌ API ERROR:", result)
+                time.sleep(3)
+                continue
 
-    except Exception as e:
-        print("❌ Lỗi API:", e)
-        return "# Loi API"
+            return result["choices"][0]["message"]["content"]
+
+        except Exception as e:
+            print("❌ Exception:", e)
+            time.sleep(3)
+
+    return "# Loi API (het quota hoac key sai)"
 
 
 # =========================
@@ -82,7 +92,7 @@ def create_files(exercises):
 
         files.append(filename)
 
-        time.sleep(3)  # tránh rate limit
+        time.sleep(2)  # tránh rate limit
 
     return files
 
