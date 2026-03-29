@@ -1,13 +1,6 @@
 import os
 import re
-import requests
 from datetime import datetime
-import time
-
-# =========================
-# 🔑 API KEY DEEPSEEK
-# =========================
-API_KEY = "sk-83b652aa49744adcbbd313a592a7e824"
 
 # =========================
 # 1. TÁCH BÀI
@@ -16,59 +9,79 @@ def parse_exercises(text):
     pattern = r"Bài\s*(\d+):(.+?)(?=Bài\s*\d+:|$)"
     matches = re.findall(pattern, text, re.S)
 
-    return [{"id": num, "content": content.strip()} for num, content in matches]
+    return [{"id": num, "content": content.strip().lower()} for num, content in matches]
 
 
 # =========================
-# 2. GỌI API DEEPSEEK (FIX LỖI)
+# 2. SINH CODE OFFLINE
 # =========================
-def generate_code_with_ai(ex):
-    prompt = f"""
-    Viết chương trình Python cho bài sau:
+def generate_code(ex):
+    content = ex["content"]
 
-    {ex['content']}
+    # ===== BÀI CHIA HẾT =====
+    if "chia hết cho 2" in content and "3" in content:
+        return f"""# Bai {ex['id']}
+n = int(input("Nhap so nguyen duong: "))
 
-    Yêu cầu:
-    - Có input()
-    - In kết quả rõ ràng
-    - Code chạy được ngay
-    - Không giải thích
-    """
+if n % 2 == 0 and n % 3 == 0:
+    print("Chia het cho ca 2 va 3")
+elif n % 2 == 0:
+    print("Chia het cho 2")
+elif n % 3 == 0:
+    print("Chia het cho 3")
+else:
+    print("Khong chia het cho 2 va 3")
+"""
 
-    url = "https://api.deepseek.com/v1/chat/completions"
+    # ===== PHƯƠNG TRÌNH BẬC 2 =====
+    if "phương trình bậc 2" in content:
+        return f"""# Bai {ex['id']}
+import math
 
-    headers = {
-        "Authorization": f"Bearer {API_KEY}",
-        "Content-Type": "application/json"
-    }
+a = float(input("Nhap a: "))
+b = float(input("Nhap b: "))
+c = float(input("Nhap c: "))
 
-    data = {
-        "model": "deepseek-chat",  # ✅ model ổn định
-        "messages": [
-            {"role": "user", "content": prompt}
-        ],
-        "temperature": 0.2
-    }
+if a == 0:
+    if b != 0:
+        print("Phuong trinh bac 1, x =", -c/b)
+    else:
+        print("Vo nghiem")
+else:
+    delta = b*b - 4*a*c
 
-    # 🔥 retry 3 lần
-    for i in range(3):
-        try:
-            response = requests.post(url, headers=headers, json=data)
-            result = response.json()
+    if delta < 0:
+        print("Vo nghiem")
+    elif delta == 0:
+        print("Nghiem kep x =", -b/(2*a))
+    else:
+        x1 = (-b + math.sqrt(delta)) / (2*a)
+        x2 = (-b - math.sqrt(delta)) / (2*a)
+        print("x1 =", x1)
+        print("x2 =", x2)
+"""
 
-            # DEBUG nếu lỗi
-            if "choices" not in result:
-                print("❌ API ERROR:", result)
-                time.sleep(3)
-                continue
+    # ===== SỐ NGUYÊN TỐ =====
+    if "số nguyên tố" in content:
+        return f"""# Bai {ex['id']}
+n = int(input("Nhap n: "))
 
-            return result["choices"][0]["message"]["content"]
+if n < 2:
+    print("Khong phai so nguyen to")
+else:
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            print("Khong phai so nguyen to")
+            break
+    else:
+        print("La so nguyen to")
+"""
 
-        except Exception as e:
-            print("❌ Exception:", e)
-            time.sleep(3)
-
-    return "# Loi API (het quota hoac key sai)"
+    # ===== MẶC ĐỊNH =====
+    return f"""# Bai {ex['id']}
+# Chua ho tro dang bai nay
+print("Chua ho tro bai nay")
+"""
 
 
 # =========================
@@ -83,16 +96,14 @@ def create_files(exercises):
     for ex in exercises:
         filename = f"output/Bai{ex['id']}.py"
 
-        print(f"⏳ Đang tạo {filename} ...")
+        print(f"⏳ Dang tao {filename} ...")
 
-        code = generate_code_with_ai(ex)
+        code = generate_code(ex)
 
         with open(filename, "w", encoding="utf-8") as f:
             f.write(code)
 
         files.append(filename)
-
-        time.sleep(2)  # tránh rate limit
 
     return files
 
