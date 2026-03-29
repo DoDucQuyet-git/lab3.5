@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# Python system (QUAN TRỌNG)
+Lib/
+Scripts/
+Include/
+
+# VSCode
+.vscode/
+
+# file rác
+*.log
